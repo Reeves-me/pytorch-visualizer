@@ -83,7 +83,37 @@ The script figures out your chip and saves a CSV named after it in this folder, 
 
 ## Accuracy of the GPU
 
+[Plot 1 from anayliss.ipybn here]
+
+Foward error at the size 1024, median of 5 seeds. These numbers were the same on both Apple GPU's
+
+| Condition number | CPU float32 | GPU float32 | CPU float64 |
+|------------------|-------------|-------------|-------------|
+| 10 | 2.3e-05 | 1.1e-05 | 4.3e-14 |
+| 1,000 | 1.0e-04 | 1.0e-04 | 1.9e-13 |
+| 100,000 | 3.3e-03 | 3.4e-03 | 7.1e-12 |
+| 10,000,000 | 0.18 | 0.19 | 3.5e-10 |
+
+- CPU and GPU float32 are equally accurate for every size, the condition number, and the seed. The GPU was more accurate half that time and less accurate the other half.
+- Error grows with the condition number in both precisions.
+- Backward error stays tiny in most places, which is what a good solver should do.
+- Results barely depend on which random matrix
+
+**Our own solver for size 1024:**
+
+| Condition number | float16 | bfloat16 | float32 (ours, CPU) | float32 (ours, GPU) |
+|------------------|---------|----------|---------------------|---------------------|
+| 10 | 0.019 | 0.15 | 5.2e-06 | 2.5e-06 |
+| 1,000 | 24 | 70 | 0.013 | 0.0035 |
+| 100,000 | 1,100 | 150 | 82 | 15 |
+
+- float16 and bfloat16 are only usable when the condition number is about 10. There error grow with the larger condition numbers, and then at large enough like 1,000 they become useless.
+- Our float32 Gram-Schmidt solver is far less accurate than PyTorch's float32 solver on finickey matrices. Gram-Schmidt QR loses accuracy much faster than the LU method LAPACK uses. This is a big reason PyTorch calls LAPACK instead.
+- Our solver is more accurate on the GPU than on the CPU in float32, about 2-4x, for 95%-99% of the cases across all three Macs and all 5 seeds. So it's real, not luck. We think the GPU adds up long sums in a different order, which builds less of a rounding error than the CPU.
+
 ## Speed vs. accuracy
+
+[Plot 3 fom analysis.ipybn]
 
 ## Still to come (Optional and more for fun as this does not add to the community)
 
