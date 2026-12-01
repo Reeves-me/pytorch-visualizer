@@ -115,11 +115,6 @@ Foward error at the size 1024, median of 5 seeds. These numbers were the same on
 
 [Plot 3 fom analysis.ipybn]
 
-## Still to come (Optional and more for fun as this does not add to the community)
-
-- float 16 and bloat16 results from our own solver 
-- PuTorch vs NumPy, Julia and our class code
-- Mixed-precision iterative refinement
 
 ## What Pytorch can't do
 
