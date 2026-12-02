@@ -78,7 +78,7 @@ The script figures out your chip and saves a CSV named after it in this folder, 
 | 4096 | 143.854 | 66.611 | 288.032 | 53.249 |
 
 - Small matrices: the GPU is much slower. Every GPU call has a fixed startup cost of about half a millisecond or more, which is longer than the whole CPU solve.
-- Crossover: the GPU starts winning between 1024 and 2048 on the M3 Pro, and between 2048 and 4096 on the M2 Max. At 4096 the GPU is faster on the M3 Pro than the M2 Max due to the M2 Max CPU being faster for bigger solves.
+- Crossover: the GPU starts winning between 1024 and 2048 on the M3 Pro, and between 2048 and 4096 on the M2 Max. At 4096, the GPU is faster on the M3 Pro than the M2 Max due to the M2 Max CPU being faster for bigger solves.
 - float64 on the CPU costs on about 1.4-1.8x the time of float32.
 
 ## Accuracy of the GPU
@@ -96,7 +96,6 @@ Forward error at size 1024, median of 5 seeds. These numbers were the same on bo
 
 - CPU and GPU float32 are equally accurate for every size, the condition number, and the seed. The GPU was more accurate half the time and less accurate the other half.
 - Error grows with the condition number in both precisions.
-- Backward error stays tiny in most places, which is what a good solver should do.
 - Results barely depend on which random matrix
 
 **Our own solver for size 1024:**
@@ -111,23 +110,35 @@ Forward error at size 1024, median of 5 seeds. These numbers were the same on bo
 - Our float32 Gram-Schmidt solver is far less accurate than PyTorch's float32 solver on finicky matrices. Gram-Schmidt QR loses accuracy much faster than the LU method LAPACK uses. This is a big reason PyTorch calls LAPACK instead.
 - Our solver is more accurate on the GPU than on the CPU in float32, about 2-4x, for 95%-99% of the cases across all three Macs and all 5 seeds. So it's real, not luck. We think the GPU adds up long sums in a different order, which builds less of a rounding error than the CPU.
 
-## Speed vs. accuracy
+## Backward Error
 
-	![Backward error vs. condition number](figures/fig3_backward_error.png)
+![Backward error vs. condition number](figures/fig3_backward_error.png)
 
-- At size 2048 on the M@ MAX, CPU float64 is only a bit slower than GPU float32, but gives about 9 more correct digits. ON M3 Pro, the GPU leads at 2048, so there is a choice between speed and accuracy there.
-- At size 512 and below, the CPU in float64 is both faster and more accurate than the GPU in float32 on both chips.
-- Our own solver is slower than PyTorch's as it has to loop through instead. bfloat16 is even slower on the CPU, due to the fact that CPUs don't do bfloat16 math directly. The GPU takes the same time.
-
+- Backward error stays flat no matter how large the condition number gets, while forward keeps growing. This shows the idea that was mentioned above: the solver does its job while the matrix is what makes answers wrong.
+- Each precision sits near its own rounding error.
+- PyTorch's Solver stays close to the float32 line on both the CPU and the GPU. Our Gram-Schmidt solver rises above it at a condition number of about 100,000, so it's less stable than PyTorch's LU.
+  
 ## What PyTorch can't do
 
-![What PyTorch can run](figures/fig4_support_table.png)
+| Device | Precision | What PyTorch said |
+|--------|-----------|-------------------|
+| CPU | float16 | `NotImplementedError: "lu_cpu" not implemented for 'Half'` |
+| CPU | bfloat16 | `NotImplementedError: "lu_cpu" not implemented for 'BFloat16'` |
+| GPU | float16 | `RuntimeError: linalg.lu_factor(): MPS supports float32 and complex64 inputs, got Half` |
+| GPU | bfloat16 | `RuntimeError: linalg.lu_factor(): MPS supports float32 and complex64 inputs, got BFloat16` |
+| GPU | float64 | `TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead.` |
  
 Other things we noticed:
 - `solve_triangular`, `qr`, `svd`, `inv`, and `cholesky` also fail in float16 on the Mac GPU.
 - `svd` on the Mac GPU moves to the CPU for matrices bigger than about 90 x 90, and only warns the first time.
 - Matrix multiplication does work in float16 and bfloat16 on both, which is why our own solver is built from it.
 PyTorch's docs already mention float64, but not that Mac GPUs' linear algebra only takes float32, or the SVD fallback. We asked to add this in [pytorch/pytorch#207200](https://github.com/pytorch/pytorch/issues/207200)
+
+## Limitations we found
+
+- Times come from one run per Mac, so they'll be different on other chips or macOS versions
+- Our own solver loops in Python, so its time mostly shows Python being slow, rather than the precision. It also only goes up to size 1024
+- We benchmarked solve only, but the SVD fallback is from what we saw while testing.
 
 ## Files
 
@@ -139,7 +150,8 @@ PyTorch's docs already mention float64, but not that Mac GPUs' linear algebra on
 | `analysis.ipynb` | Reads the CSVs and makes Plots 1-3 |
 | `ERRORS.md` | Every error PyTorch gave us + other observations |
 | `requirements.txt` | Packages to install (PyTorch pinned to 2.15.0) |
-| `applem2maxTorch2.15.0.csv` | Results from an Apple M2 Max |
-| `applem3proTorch2.15.0.csv` | Results from an Apple M3 Pro |
+| `results/applem2maxTorch2.15.0.csv` | Results from an Apple M2 Max |
+| `results/applem3proTorch2.15.0.csv` | Results from an Apple M3 Pro |
+| `figures/` | The 3 graphs from `anaylsis.ipybn` |
 | `README.md` | Current file that describes results and findings |
-| `amdryzen55500uwithradeongraphicsTorch2.15.0.csv` | Results from an AMD Ryzen 5 5500U (Linux on WSL2, CPU only) |
+| `amdryzen55500uwithradeongraphicsTorch2.15.0.csv` (not used) | Results from an AMD Ryzen 5 5500U (Linux on WSL2, CPU only) |
