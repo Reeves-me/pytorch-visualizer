@@ -1,6 +1,6 @@
 # Summary of our findings here:
 
-We tested how well pytorch solves Ax = b on Macs. We wanted to know two things: how much accurarcy you lose when you use less precise numbers, and whether the Mac's GPU is acutally faster than its CPU.
+We tested how well pytorch solves Ax = b on Macs. We wanted to know two things: how much accurarcy you lose when you use less precise numbers, and whether the Mac's GPU is acutally faster than its CPU. We specifically focused on Apple Macs using the M3 Pro and M2 Max, the script also runs on Linux and Windows, CPU only and does not check GPU for Linux and Windows. All the results and conclusions that are made are about Macs.
 
 The result: 
 
@@ -148,3 +148,4 @@ PyTorch's docs already mentions about float64, but not that Mac GPU's linear alg
 | `applem2maxTorch2.15.0.csv` | Results from an Apple M2 Max |
 | `applem3proTorch2.15.0.csv` | Results from an Apple M3 Pro |
 | `README.md` | Current file, that describes results and findings |
+| `amdryzen55500uwithradeongraphicsTorch2.15.0.csv` | Results from an AMD Ryzen 5 5500U (Linux on WSL2, CPU only) |
