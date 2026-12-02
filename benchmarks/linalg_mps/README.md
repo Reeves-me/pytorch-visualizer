@@ -115,9 +115,36 @@ Foward error at the size 1024, median of 5 seeds. These numbers were the same on
 
 [Plot 3 fom analysis.ipybn]
 
+- At size 2048 on the M@ MAX, CPU float64 is only a bit slower than GPU float32, but gives about 9 more correct digits. ON M3 Pro, the GPU leads at 2048, so there is a choice between speed and accuracy there.
+- At size 512 and below, the CPU in float64 is both faster and more accurate than the GPU in float32 on both chips.
+- Our own solver is slower than PyTorch's as it has to loop throguh instead. bfloat16 is even slower on the CPU, due to the fact that CPUs don't do bfloat16 math directly. The GPU takes the same time.
 
 ## What Pytorch can't do
 
-## Limitations
+| Device | Precision | What PyTorch said |
+|--------|-----------|-------------------|
+| CPU | float16 | `NotImplementedError: "lu_cpu" not implemented for 'Half'` |
+| CPU | bfloat16 | `NotImplementedError: "lu_cpu" not implemented for 'BFloat16'` |
+| GPU | float16 | `RuntimeError: linalg.lu_factor(): MPS supports float32 and complex64 inputs, got Half` |
+| GPU | bfloat16 | `RuntimeError: linalg.lu_factor(): MPS supports float32 and complex64 inputs, got BFloat16` |
+| GPU | float64 | `TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead.` |
+ 
+Other things we noticed:
+- `solve_triangular`, `qr`, `svd`, `inv` and `cholesky` also fail in float16 on the Mac GPU.
+- `svd` on the Mac GPU moves to the CPU for matrices bigger than about 90 x 90, and only warns the first time.
+- Matrix multiplication does work in float16 and bfloat16 on both, which is why our own solver is built from it.
+PyTorch's docs already mentions about float64, but not that Mac GPU's linear algebra only takes float32, or the SVD fallback. We asked to add this in [pytorch/pytorch#207200](https://github.com/pytorch/pytorch/issues/207200)
 
 ## Files
+
+| File | What the file holds |
+|------|------------|
+| `bench_solve.py` | Main benchmark: builds the matrices, solves them, saves error and time to a CSV |
+| `build_accuracy_plot.py` | Makes the float32 vs. float64 accuracy figure (CPU only) for our PyTorch docs proposal |
+| `linalg_accuracy_images/accuracy_plot.png` | The figure that script makes |
+| `analysis.ipynb` | Reads the CSVs and makes Plots 1-3 |
+| `ERRORS.md` | Every error PyTorch gave us + other observations |
+| `requirements.txt` | Packages to install (PyTorch pinned to 2.15.0) |
+| `applem2maxTorch2.15.0.csv` | Results from an Apple M2 Max |
+| `applem3proTorch2.15.0.csv` | Results from an Apple M3 Pro |
+| `README.md` | Current file, that describes results and findings |
