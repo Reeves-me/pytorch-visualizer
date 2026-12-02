@@ -63,7 +63,7 @@ python bench_solve.py
 
 Run it from inside the folder, not from the top of the file structure.
 
-The script figures out your chip and saves a CSV named after it in this folder, for example `applem2maxTorch2.15.0.csv`. It works on Mac, Linux and Windows. Without an Apple GPU it will only test the CPU.
+The script figures out your chip and saves a CSV named after it in `results/`, for example `applem2maxTorch2.15.0.csv`. It works on Mac, Linux, and Windows. Without an Apple GPU, it will only test the CPU.
 
 ## Is the GPU faster?
 
@@ -132,6 +132,7 @@ Other things we noticed:
 - `solve_triangular`, `qr`, `svd`, `inv`, and `cholesky` also fail in float16 on the Mac GPU.
 - `svd` on the Mac GPU moves to the CPU for matrices bigger than about 90 x 90, and only warns the first time.
 - Matrix multiplication does work in float16 and bfloat16 on both, which is why our own solver is built from it.
+
 PyTorch's docs already mention float64, but not that Mac GPUs' linear algebra only takes float32, or the SVD fallback. We asked to add this in [pytorch/pytorch#207200](https://github.com/pytorch/pytorch/issues/207200)
 
 ## Limitations we found
